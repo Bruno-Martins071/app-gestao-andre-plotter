@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Agenda from './components/Agenda'
+import Detalhes from './components/detalhes'
 import Login from './components/Login'
 import NovoServico from './components/NovoServico'
 import { supabase } from './supabase'
@@ -11,6 +12,7 @@ export default function App() {
   const [servicos, setServicos] = useState<Servico[]>([])
   const [erro, setErro] = useState('')
   const [tela, setTela] = useState<'hoje' | 'mes' | 'novo'>('hoje')
+  const [aberto, setAberto] = useState<string | null>(null)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSessao(s))
@@ -39,6 +41,22 @@ export default function App() {
     return true
   }
 
+  async function atualizar(id: string, mudanca: Partial<Servico>) {
+    const { error } = await supabase.from('servicos').update(mudanca).eq('id', id)
+    if (error) return false
+    setServicos((atual) => atual.map((s) => (s.id === id ? { ...s, ...mudanca } : s)))
+    return true
+  }
+
+  async function apagar(id: string) {
+    const { error } = await supabase.from('servicos').delete().eq('id', id)
+    if (error) return false
+    setServicos((atual) => atual.filter((s) => s.id !== id))
+    return true
+  }
+
+  const servico = servicos.find((s) => s.id === aberto)
+
   if (sessao === undefined) return null // ainda lendo a sessão salva
   if (!sessao) return <Login />
 
@@ -52,14 +70,17 @@ export default function App() {
 
       <main className="mx-auto max-w-md p-4">
         <p role="alert" className="text-red-700">{erro}</p>
-        {tela === 'novo'
+        {servico ? (
+          <Detalhes key={servico.id} servico={servico} onVoltar={() => setAberto(null)}
+            onAtualizar={(m) => atualizar(servico.id, m)} onApagar={() => apagar(servico.id)} />
+        ) : tela === 'novo'
           ? <NovoServico servicos={servicos} onSalvar={salvar} />
-          : <Agenda servicos={servicos} modo={tela} />}
+          : <Agenda key={tela} servicos={servicos} modo={tela} onAbrir={setAberto} />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 flex gap-2 border-t bg-white p-3">
         {([['hoje', 'Hoje'], ['mes', 'Mês'], ['novo', '+ Novo']] as const).map(([id, nome]) => (
-          <button key={id} type="button" onClick={() => setTela(id)}
+          <button key={id} type="button" onClick={() => { setAberto(null); setTela(id) }}
             className={`flex-1 rounded-xl p-3 font-semibold ${tela === id ? 'bg-blue-700 text-white' : 'border border-slate-300'}`}>
             {nome}
           </button>

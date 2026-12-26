@@ -9,7 +9,9 @@ const CORES: Record<Tipo, string> = {
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-export default function Agenda({ servicos, modo }: { servicos: Servico[]; modo: 'hoje' | 'mes' }) {
+type Props = { servicos: Servico[]; modo: 'hoje' | 'mes'; onAbrir: (id: string) => void }
+
+export default function Agenda({ servicos, modo, onAbrir }: Props) {
   const hoje = iso(new Date())
   const [mes, setMes] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [escolhido, setEscolhido] = useState(hoje)
@@ -52,7 +54,8 @@ export default function Agenda({ servicos, modo }: { servicos: Servico[]; modo: 
       {lista.length === 0 && <p>Nada marcado neste dia.</p>}
       <ul className="space-y-2">
         {lista.map((s) => (
-          <li key={s.id} className={`flex gap-4 rounded-xl border-l-8 bg-white p-4 shadow ${CORES[s.tipo]}`}>
+          <li key={s.id} onClick={() => onAbrir(s.id)}
+            className={`flex cursor-pointer gap-4 rounded-xl border-l-8 bg-white p-4 shadow ${CORES[s.tipo]}`}>
             <strong className="min-w-14 text-lg">{s.hora || 'Prazo'}</strong>
             <div>
               <p className="font-semibold">{s.cliente}</p>
