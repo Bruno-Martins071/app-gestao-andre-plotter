@@ -55,10 +55,11 @@ export default function Agenda({ servicos, modo, onAbrir }: Props) {
       <ul className="space-y-2">
         {lista.map((s) => (
           <li key={s.id} onClick={() => onAbrir(s.id)}
-            className={`flex cursor-pointer gap-4 rounded-xl border-l-8 bg-white p-4 shadow ${CORES[s.tipo]}`}>
+            className={`flex cursor-pointer gap-4 rounded-xl border-l-8 bg-white p-4 shadow ${CORES[s.tipo]} ${s.feito ? 'opacity-60' : ''}`}>
             <strong className="min-w-14 text-lg">{s.hora || 'Prazo'}</strong>
             <div>
-              <p className="font-semibold">{s.cliente}</p>
+              <p className={`font-semibold ${s.feito ? 'line-through' : ''}`}>{s.cliente}</p>
+              {s.feito && <p className="font-semibold text-emerald-700">✓ Concluído</p>}
               <p className="text-slate-600">{s.tipo}{s.descricao && `: ${s.descricao}`}</p>
             </div>
           </li>

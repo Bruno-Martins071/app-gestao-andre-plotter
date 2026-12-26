@@ -18,6 +18,7 @@ export default function App() {
   const [tela, setTela] = useState<'hoje' | 'mes' | 'entregas' | 'resumo' | 'despesas' | 'novo'>('hoje')
   const [despesas, setDespesas] = useState<Despesa[]>([])
   const [aberto, setAberto] = useState<string | null>(null)
+  const [editando, setEditando] = useState(false)
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSessao(s))
@@ -69,8 +70,14 @@ export default function App() {
   }
 
   async function atualizar(id: string, mudanca: Partial<Servico>) {
-    const { error } = await supabase.from('servicos').update(mudanca).eq('id', id)
-    if (error) return false
+    // O banco não aceita hora vazia: precisa ser null.
+    const dados = mudanca.hora === '' ? { ...mudanca, hora: null } : mudanca
+    const { error } = await supabase.from('servicos').update(dados).eq('id', id)
+    if (error) {
+      setErro('Não foi possível salvar a alteração. Confira a internet.')
+      return false
+    }
+    setErro('')
     setServicos((atual) => atual.map((s) => (s.id === id ? { ...s, ...mudanca } : s)))
     return true
   }
@@ -97,8 +104,18 @@ export default function App() {
 
       <main className="mx-auto max-w-md p-4">
         <p role="alert" className="text-red-700">{erro}</p>
-        {servico ? (
-          <Detalhes key={servico.id} servico={servico} onVoltar={() => setAberto(null)}
+        {servico && editando ? (
+          <>
+            <button type="button" onClick={() => setEditando(false)} className="mb-3 underline">‹ Cancelar</button>
+            <NovoServico key={servico.id} servicos={servicos} inicial={servico}
+              onSalvar={async (s) => {
+                const ok = await atualizar(s.id, s)
+                if (ok) setEditando(false)
+                return ok
+              }} />
+          </>
+        ) : servico ? (
+          <Detalhes onEditar={() => setEditando(true)} key={servico.id} servico={servico} onVoltar={() => setAberto(null)}
             onAtualizar={(m) => atualizar(servico.id, m)} onApagar={() => apagar(servico.id)} />
         ) : tela === 'novo'
           ? <NovoServico servicos={servicos} onSalvar={salvar} />
@@ -110,7 +127,7 @@ export default function App() {
 
       <nav className="fixed inset-x-0 bottom-0 flex flex-wrap gap-1 border-t bg-white p-2">
         {([['hoje', 'Hoje'], ['mes', 'Mês'], ['entregas', 'Entregas'], ['resumo', 'Resumo'], ['despesas', 'Despesas'], ['novo', '+ Novo']] as const).map(([id, nome]) => (
-          <button key={id} type="button" onClick={() => { setAberto(null); setTela(id) }}
+          <button key={id} type="button" onClick={() => { setAberto(null); setEditando(false); setTela(id) }}
             className={`rounded-xl py-3 text-sm font-semibold ${id === 'novo' ? 'order-first basis-full' : 'flex-1'} ${tela === id ? 'bg-blue-700 text-white' : 'border border-slate-300'}`}>
             {nome}
           </button>

@@ -1,26 +1,27 @@
 import { useState } from 'react'
 import { DURACOES } from '../types'
 import type { Servico, Tipo } from '../types'
+import { numero } from '../util'
 
-type Props = { servicos: Servico[]; onSalvar: (s: Servico) => Promise<boolean> }
+type Props = { servicos: Servico[]; inicial?: Servico; onSalvar: (s: Servico) => Promise<boolean> }
 
 const campo = 'mt-1 w-full rounded-xl border border-slate-300 bg-white p-3'
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
 
-export default function NovoServico({ servicos, onSalvar }: Props) {
-  const [tipo, setTipo] = useState<Tipo>('Moto')
-  const [cliente, setCliente] = useState('')
-  const [descricao, setDescricao] = useState('')
-  const [data, setData] = useState('')
-  const [hora, setHora] = useState('')
-  const [valor, setValor] = useState('')
+export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
+  const [tipo, setTipo] = useState<Tipo>(inicial?.tipo ?? 'Moto')
+  const [cliente, setCliente] = useState(inicial?.cliente ?? '')
+  const [descricao, setDescricao] = useState(inicial?.descricao ?? '')
+  const [data, setData] = useState(inicial?.data ?? '')
+  const [hora, setHora] = useState(inicial?.hora ?? '')
+  const [valor, setValor] = useState(inicial?.valor ? String(inicial.valor).replace('.', ',') : '')
   const [aviso, setAviso] = useState('')
 
   async function salvar() {
     if (!cliente.trim() || !data) return setAviso('Preencha o cliente e a data.')
 
     const conflito = hora && servicos.find(
-      (s) => !s.feito && s.data === data && s.hora &&
+      (s) => s.id !== inicial?.id && !s.feito && s.data === data && s.hora &&
         minutos(hora) < minutos(s.hora) + DURACOES[s.tipo] &&
         minutos(s.hora) < minutos(hora) + DURACOES[tipo],
     )
@@ -28,15 +29,15 @@ export default function NovoServico({ servicos, onSalvar }: Props) {
 
     setAviso('Salvando...')
     const ok = await onSalvar({
-      id: crypto.randomUUID(),
+      id: inicial?.id ?? crypto.randomUUID(),
       tipo,
       cliente: cliente.trim(),
       descricao: descricao.trim(),
       data,
       hora,
-      valor: Number(valor.replace(',', '.')) || 0,
-      recebido: 0,
-      feito: false,
+      valor: numero(valor),
+      recebido: inicial?.recebido ?? 0,
+      feito: inicial?.feito ?? false,
     })
     if (!ok) return setAviso('Não foi possível salvar. Confira a internet e tente de novo.')
     setCliente('')
@@ -48,7 +49,7 @@ export default function NovoServico({ servicos, onSalvar }: Props) {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-bold">Novo serviço</h2>
+      <h2 className="text-xl font-bold">{inicial ? 'Editar serviço' : 'Novo serviço'}</h2>
 
       <div className="flex flex-wrap gap-2">
         {(Object.keys(DURACOES) as Tipo[]).map((t) => (
@@ -82,7 +83,7 @@ export default function NovoServico({ servicos, onSalvar }: Props) {
 
       <p role="status">{aviso}</p>
       <button type="button" onClick={salvar} className="w-full rounded-xl bg-blue-700 p-4 font-semibold text-white">
-        Salvar serviço
+        {inicial ? 'Salvar alterações' : 'Salvar serviço'}
       </button>
     </section>
   )

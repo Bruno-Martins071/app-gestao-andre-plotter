@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Servico } from '../types'
 
 type Props = {
@@ -6,6 +6,7 @@ type Props = {
   onAtualizar: (mudanca: Partial<Servico>) => Promise<boolean>
   onApagar: () => Promise<boolean>
   onVoltar: () => void
+  onEditar: () => void
 }
 
 const campo = 'mt-1 w-full rounded-xl border border-slate-300 bg-white p-3'
@@ -14,7 +15,7 @@ const numero = (t: string) =>
   Number(t.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.')) || 0
 const texto = (n: number) => (n ? String(n).replace('.', ',') : '')
 
-export default function Detalhes({ servico: s, onAtualizar, onApagar, onVoltar }: Props) {
+export default function Detalhes({ servico: s, onAtualizar, onApagar, onVoltar, onEditar }: Props) {
   const [valor, setValor] = useState(texto(s.valor))
   const [recebido, setRecebido] = useState(texto(s.recebido))
   const [confirmando, setConfirmando] = useState(false)
@@ -22,10 +23,30 @@ export default function Detalhes({ servico: s, onAtualizar, onApagar, onVoltar }
 
   const falta = Math.max(numero(valor) - numero(recebido), 0)
 
+  // Se sair da tela sem tocar em "Salvar valores", grava o que foi digitado.
+  const pendente = useRef(() => {})
+  useEffect(() => {
+    pendente.current = () => {
+      const v = numero(valor)
+      const r = numero(recebido)
+      if (v !== s.valor || r !== s.recebido) void onAtualizar({ valor: v, recebido: r })
+    }
+  })
+  useEffect(() => () => pendente.current(), [])
+
   async function salvar(mudanca: Partial<Servico>) {
     setAviso('Salvando...')
     const ok = await onAtualizar({ valor: numero(valor), recebido: numero(recebido), ...mudanca })
     setAviso(ok ? 'Salvo!' : 'Não foi possível salvar. Tente de novo.')
+  }
+
+  async function editar() {
+    // Grava os valores digitados antes de abrir a edição, para não perdê-los.
+    const mudou = numero(valor) !== s.valor || numero(recebido) !== s.recebido
+    if (mudou && !(await onAtualizar({ valor: numero(valor), recebido: numero(recebido) }))) {
+      return setAviso('Não foi possível salvar. Tente de novo.')
+    }
+    onEditar()
   }
 
   async function apagar() {
@@ -44,6 +65,11 @@ export default function Detalhes({ servico: s, onAtualizar, onApagar, onVoltar }
           {s.data.split('-').reverse().join('/')} {s.hora ? `às ${s.hora}` : '(prazo)'}
         </p>
       </div>
+
+      <button type="button" onClick={editar}
+        className="w-full rounded-xl border border-slate-300 bg-white p-3">
+        Editar ou remarcar
+      </button>
 
       <label className="block font-semibold">Valor combinado
         <input inputMode="decimal" className={campo} value={valor} onChange={(e) => setValor(e.target.value)} />
