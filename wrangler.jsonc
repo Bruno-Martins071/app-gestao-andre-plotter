@@ -1,5 +1,5 @@
 {
-  "name": "andre-plotter",
+  "name": "app-gestao-andre-plotter",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
