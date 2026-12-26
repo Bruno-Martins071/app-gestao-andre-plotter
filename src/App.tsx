@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import Agenda from './components/Agenda'
+import Despesas from './components/Despesas'
+import Entregas from './components/Entregas'
+import Resumo from './components/Resumo'
 import Detalhes from './components/detalhes'
 import Login from './components/Login'
 import NovoServico from './components/NovoServico'
 import { supabase } from './supabase'
 import type { Servico } from './types'
+import type { Despesa } from './util'
 
 export default function App() {
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
   const [servicos, setServicos] = useState<Servico[]>([])
   const [erro, setErro] = useState('')
-  const [tela, setTela] = useState<'hoje' | 'mes' | 'novo'>('hoje')
+  const [tela, setTela] = useState<'hoje' | 'mes' | 'entregas' | 'resumo' | 'despesas' | 'novo'>('hoje')
+  const [despesas, setDespesas] = useState<Despesa[]>([])
   const [aberto, setAberto] = useState<string | null>(null)
 
   useEffect(() => {
@@ -30,6 +35,28 @@ export default function App() {
         setServicos(data.map((s) => ({ ...s, hora: s.hora?.slice(0, 5) ?? '' })))
       })
   }, [usuario])
+
+  useEffect(() => {
+    if (!usuario) return
+    supabase.from('despesas').select('*').then(({ data, error }) => {
+      if (error) return setErro('Não foi possível carregar as despesas.')
+      setDespesas(data)
+    })
+  }, [usuario])
+
+  async function salvarDespesa(d: Despesa) {
+    const { error } = await supabase.from('despesas').insert(d)
+    if (error) return false
+    setDespesas((atual) => [...atual, d])
+    return true
+  }
+
+  async function apagarDespesa(id: string) {
+    const { error } = await supabase.from('despesas').delete().eq('id', id)
+    if (error) return false
+    setDespesas((atual) => atual.filter((d) => d.id !== id))
+    return true
+  }
 
   async function salvar(s: Servico) {
     const { error } = await supabase.from('servicos').insert({ ...s, hora: s.hora || null })
@@ -61,7 +88,7 @@ export default function App() {
   if (!sessao) return <Login />
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-28">
+    <div className="min-h-screen bg-slate-100 pb-44">
       <header className="flex items-center gap-3 border-b-4 border-yellow-400 bg-black p-4 text-white">
         <img src="/logo.jpg" alt="" className="h-16 w-16 rounded-full" />
         <h1 className="flex-1 text-2xl font-bold italic">Andre Plotter</h1>
@@ -75,13 +102,16 @@ export default function App() {
             onAtualizar={(m) => atualizar(servico.id, m)} onApagar={() => apagar(servico.id)} />
         ) : tela === 'novo'
           ? <NovoServico servicos={servicos} onSalvar={salvar} />
+          : tela === 'entregas' ? <Entregas servicos={servicos} onAbrir={setAberto} />
+          : tela === 'resumo' ? <Resumo servicos={servicos} despesas={despesas} />
+          : tela === 'despesas' ? <Despesas despesas={despesas} onSalvar={salvarDespesa} onApagar={apagarDespesa} />
           : <Agenda key={tela} servicos={servicos} modo={tela} onAbrir={setAberto} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 flex gap-2 border-t bg-white p-3">
-        {([['hoje', 'Hoje'], ['mes', 'Mês'], ['novo', '+ Novo']] as const).map(([id, nome]) => (
+      <nav className="fixed inset-x-0 bottom-0 flex flex-wrap gap-1 border-t bg-white p-2">
+        {([['hoje', 'Hoje'], ['mes', 'Mês'], ['entregas', 'Entregas'], ['resumo', 'Resumo'], ['despesas', 'Despesas'], ['novo', '+ Novo']] as const).map(([id, nome]) => (
           <button key={id} type="button" onClick={() => { setAberto(null); setTela(id) }}
-            className={`flex-1 rounded-xl p-3 font-semibold ${tela === id ? 'bg-blue-700 text-white' : 'border border-slate-300'}`}>
+            className={`rounded-xl py-3 text-sm font-semibold ${id === 'novo' ? 'order-first basis-full' : 'flex-1'} ${tela === id ? 'bg-blue-700 text-white' : 'border border-slate-300'}`}>
             {nome}
           </button>
         ))}
