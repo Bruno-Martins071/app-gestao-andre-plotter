@@ -95,7 +95,7 @@ export default function App() {
   if (!sessao) return <Login />
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-44">
+    <div className="min-h-screen bg-slate-100 pb-52">
       <header className="flex items-center gap-3 border-b-4 border-yellow-400 bg-black p-4 text-white">
         <img src="/logo.jpg" alt="" className="h-16 w-16 rounded-full" />
         <h1 className="flex-1 text-2xl font-bold italic">Andre Plotter</h1>
@@ -125,7 +125,7 @@ export default function App() {
           : <Agenda key={tela} servicos={servicos} modo={tela} onAbrir={setAberto} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 flex flex-wrap gap-1 border-t bg-white p-2">
+      <nav className="fixed inset-x-0 bottom-0 flex flex-wrap gap-1 border-t bg-white p-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         {([['hoje', 'Hoje'], ['mes', 'Mês'], ['entregas', 'Entregas'], ['resumo', 'Resumo'], ['despesas', 'Despesas'], ['novo', '+ Novo']] as const).map(([id, nome]) => (
           <button key={id} type="button" onClick={() => { setAberto(null); setEditando(false); setTela(id) }}
             className={`rounded-xl py-3 text-sm font-semibold ${id === 'novo' ? 'order-first basis-full' : 'flex-1'} ${tela === id ? 'bg-blue-700 text-white' : 'border border-slate-300'}`}>
