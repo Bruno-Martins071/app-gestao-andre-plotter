@@ -1,32 +1,100 @@
-# React + TypeScript + Vite
+# Andre Plotter · Agenda e gestão de serviços
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicativo web, pensado para o celular, que ajuda um profissional autônomo de plotagem a organizar serviços, horários e dinheiro.
 
-Currently, two official plugins are available:
+## O problema
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Os serviços eram combinados no boca a boca, sem anotação. Isso causava conflitos em agendamentos de clientes marcados no mesmo horário.
 
-## React Compiler
+## Funcionalidades
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Cadastro rápido de serviços, com descrição opcional
+- Aviso de conflito de horário, considerando a duração de cada tipo de serviço
+- Agenda do dia e calendário mensal
+- Lista de entregas pendentes
+- Edição, remarcação e conclusão de serviços
+- Controle de sinal e valor que falta receber
+- Registro de despesas e resumo mensal
+- Login, com cada usuário vendo apenas os próprios dados
+- Pode ser adicionado à tela inicial do celular
 
-## Expanding the Oxlint configuration
+## Tecnologias
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+React, TypeScript, Vite, Tailwind CSS, Supabase (PostgreSQL e autenticação) e Cloudflare Workers.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Como rodar
+
+Você precisa do Node.js e de um projeto no [Supabase](https://supabase.com).
+
+1. Clone e instale:
+
+```bash
+git clone https://github.com/Bruno-Martins071/app-gestao-andre-plotter.git
+cd app-gestao-andre-plotter
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+2. No SQL Editor do Supabase, crie as tabelas:
+
+```sql
+create table servicos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users,
+  tipo text not null,
+  cliente text not null,
+  descricao text not null default '',
+  data date not null,
+  hora time,
+  valor numeric(10,2) not null default 0,
+  recebido numeric(10,2) not null default 0,
+  feito boolean not null default false
+);
+
+create table despesas (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users,
+  categoria text not null,
+  descricao text not null default '',
+  valor numeric(10,2) not null,
+  data date not null default current_date
+);
+
+alter table servicos enable row level security;
+alter table despesas enable row level security;
+
+create policy "dono" on servicos for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "dono" on despesas for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+grant select, insert, update, delete on servicos, despesas to authenticated;
+```
+
+3. Em **Authentication**, crie o usuário e desative o cadastro público.
+
+4. Crie o arquivo `.env.local` na raiz:
+
+```
+VITE_SUPABASE_URL=sua_url
+VITE_SUPABASE_PUBLISHABLE_KEY=sua_chave_publishable
+```
+
+5. Inicie:
+
+```bash
+npm run dev
+```
+
+## Publicação
+
+Cada `push` na branch `main` publica automaticamente no Cloudflare. As duas variáveis acima precisam estar cadastradas nas variáveis de build.
+
+## Próximos passos
+
+- Exportar os dados como backup
+- Configurar tipos de serviço e durações pela tela
+- Testes automatizados
+
+## Autor
+
+[Bruno Martins](https://github.com/Bruno-Martins071) · [Portfólio](https://bruno-martins071.github.io)

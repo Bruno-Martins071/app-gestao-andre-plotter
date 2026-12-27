@@ -1,4 +1,4 @@
-export const DURACOES = { Moto: 120, Carro: 360, 'Móvel': 180, 'Eletrônico': 60, Outro: 120 }
+export const DURACOES = { Moto: 120, Carro: 180, 'Móvel': 120, 'Eletrônico': 60, Outro: 120 }
 
 export type Tipo = keyof typeof DURACOES
 
