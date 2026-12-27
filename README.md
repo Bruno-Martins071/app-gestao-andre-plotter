@@ -8,7 +8,8 @@ Os serviços eram combinados no boca a boca, sem anotação. Isso causava confli
 
 ## Funcionalidades
 
-- Cadastro rápido de serviços, com descrição opcional
+- Cadastro rápido de serviços, com descrição e telefone opcionais
+- Botão para chamar o cliente no WhatsApp
 - Aviso de conflito de horário, considerando a duração de cada tipo de serviço
 - Agenda do dia e calendário mensal
 - Lista de entregas pendentes
@@ -43,6 +44,7 @@ create table servicos (
   tipo text not null,
   cliente text not null,
   descricao text not null default '',
+  telefone text not null default '',
   data date not null,
   hora time,
   valor numeric(10,2) not null default 0,

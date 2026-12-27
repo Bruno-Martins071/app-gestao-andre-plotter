@@ -7,6 +7,7 @@ export type Servico = {
   tipo: Tipo
   cliente: string
   descricao: string // opcional: fica vazio se não for preenchido
+  telefone: string // opcional
   data: string // AAAA-MM-DD
   hora: string // vazio = cliente deixa a peça e busca depois
   valor: number

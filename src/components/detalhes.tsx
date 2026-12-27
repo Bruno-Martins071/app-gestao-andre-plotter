@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Servico } from '../types'
+import { linkWhatsApp } from '../util'
 
 type Props = {
   servico: Servico
@@ -65,6 +66,13 @@ export default function Detalhes({ servico: s, onAtualizar, onApagar, onVoltar, 
           {s.data.split('-').reverse().join('/')} {s.hora ? `às ${s.hora}` : '(prazo)'}
         </p>
       </div>
+
+      {linkWhatsApp(s.telefone) && (
+        <a href={`${linkWhatsApp(s.telefone)}?text=${encodeURIComponent('Olá! Seu serviço está pronto para retirada.')}`} target="_blank" rel="noreferrer"
+          className="block w-full rounded-xl bg-green-700 p-4 text-center font-semibold text-white">
+          Chamar no WhatsApp · {s.telefone}
+        </a>
+      )}
 
       <button type="button" onClick={editar}
         className="w-full rounded-xl border border-slate-300 bg-white p-3">

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DURACOES } from '../types'
 import type { Servico, Tipo } from '../types'
-import { numero } from '../util'
+import { linkWhatsApp, numero } from '../util'
 
 type Props = { servicos: Servico[]; inicial?: Servico; onSalvar: (s: Servico) => Promise<boolean> }
 
@@ -11,6 +11,7 @@ const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
 export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
   const [tipo, setTipo] = useState<Tipo>(inicial?.tipo ?? 'Moto')
   const [cliente, setCliente] = useState(inicial?.cliente ?? '')
+  const [telefone, setTelefone] = useState(inicial?.telefone ?? '')
   const [descricao, setDescricao] = useState(inicial?.descricao ?? '')
   const [data, setData] = useState(inicial?.data ?? '')
   const [hora, setHora] = useState(inicial?.hora ?? '')
@@ -19,6 +20,7 @@ export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
 
   async function salvar() {
     if (!cliente.trim() || !data) return setAviso('Preencha o cliente e a data.')
+    if (telefone.trim() && !linkWhatsApp(telefone)) return setAviso('Telefone incompleto: informe o DDD e o número.')
 
     const conflito = hora && servicos.find(
       (s) => s.id !== inicial?.id && !s.feito && s.data === data && s.hora &&
@@ -33,6 +35,7 @@ export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
       tipo,
       cliente: cliente.trim(),
       descricao: descricao.trim(),
+      telefone: telefone.trim(),
       data,
       hora,
       valor: numero(valor),
@@ -42,6 +45,7 @@ export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
     if (!ok) return setAviso('Não foi possível salvar. Confira a internet e tente de novo.')
     setCliente('')
     setDescricao('')
+    setTelefone('')
     setHora('')
     setValor('')
     setAviso('Serviço salvo!')
@@ -62,6 +66,11 @@ export default function NovoServico({ servicos, inicial, onSalvar }: Props) {
 
       <label className="block font-semibold">Para quem?
         <input className={campo} value={cliente} onChange={(e) => setCliente(e.target.value)} />
+      </label>
+
+      <label className="block font-semibold">Telefone (opcional)
+        <input type="tel" className={campo} placeholder="(75) 99999-9999"
+          value={telefone} onChange={(e) => setTelefone(e.target.value)} />
       </label>
 
       <label className="block font-semibold">Descrição (opcional)
